@@ -1,0 +1,61 @@
+package com.onyx.unityeditorandroidport
+
+import android.app.Activity
+import android.content.Intent
+import android.os.Bundle
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
+
+class MainActivity : Activity() {
+    private lateinit var outputFolder: TextView
+    private val folderRequest = 1001
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(28, 28, 28, 28); setBackgroundColor(0xFF111827.toInt()) }
+        fun title(value: String) { page.addView(TextView(this).apply { text = value; textSize = 22f; setTextColor(0xFFFFFFFF.toInt()); setPadding(0, 18, 0, 8) }) }
+        fun note(value: String) { page.addView(TextView(this).apply { text = value; textSize = 14f; setTextColor(0xFFD1D5DB.toInt()); setPadding(0, 4, 0, 8) }) }
+        fun button(value: String, action: () -> Unit) { page.addView(Button(this).apply { text = value; setOnClickListener { action() } }, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT) }
+        title("Unity Editor Android Port")
+        note("Launcher experimental para projetos Unity e ambiente de compatibilidade.")
+        title("Projetos e Unity Hub")
+        button("Importar projeto") { openFilePicker() }
+        button("Abrir Unity Hub") { unavailable("A integração do Unity Hub ainda não foi implementada.") }
+        button("Iniciar Unity Editor") { unavailable("Wine, Box64 e o Unity Editor ainda não estão integrados.") }
+        title("Backend gráfico")
+        note("D3D11 via DXVK → Vulkan | D3D12 via vkd3d-proton → Vulkan | Vulkan | OpenGL")
+        note("As opções são planejadas. A compatibilidade depende do driver, runtime e versão do Unity.")
+        title("Build")
+        outputFolder = TextView(this).apply { text = "Destino: não selecionado"; setTextColor(0xFFFFFFFF.toInt()) }
+        page.addView(outputFolder)
+        button("Escolher pasta de saída") { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), folderRequest) }
+        button("Build do projeto") { unavailable("O pipeline de Build ainda não está conectado ao Unity Editor.") }
+        title("Serviços")
+        ServiceCatalog.items.forEach { service -> note(service.name + " — " + service.description + " | Estado: " + service.initialState) }
+        title("Explorador de arquivos")
+        button("Abrir arquivos do Android") { openFilePicker() }
+        note("Explorer.exe será integrado ao Wine quando o runtime estiver disponível.")
+        title("Estado do projeto")
+        note("Base inicial da interface. Wine, Box64, DXVK, vkd3d-proton, serviços reais do Unity e execução de Builds ainda não estão incluídos.")
+        setContentView(ScrollView(this).apply { addView(page) })
+    }
+    private fun openFilePicker() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = "*/*" }
+        startActivityForResult(intent, 1002)
+    }
+    private fun unavailable(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+    @Deprecated("Initial scaffold uses activity result API")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (resultCode != RESULT_OK || data?.data == null) return
+        if (requestCode == folderRequest) {
+            val uri = data.data!!
+            contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            outputFolder.text = "Destino selecionado: " + uri.toString()
+        } else Toast.makeText(this, "Arquivo selecionado: " + data.data.toString(), Toast.LENGTH_LONG).show()
+    }
+}
