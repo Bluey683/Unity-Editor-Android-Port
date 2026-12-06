@@ -7,6 +7,7 @@ object ServiceCatalog {
     val items = listOf(
         RuntimeService("Wine", "Compatibilidade com APIs do Windows"),
         RuntimeService("Box64", "Tradução de binários Linux x86-64 em ARM64"),
+        RuntimeService("Box64 JIT", "Recompilação dinâmica de código x86-64 para ARM64; depende de permissões de memória executável e suporte do dispositivo"),
         RuntimeService("DXVK", "Direct3D 9/10/11 para Vulkan"),
         RuntimeService("vkd3d-proton", "Direct3D 12 para Vulkan"),
         RuntimeService("Vulkan", "Backend Vulkan do dispositivo"),
