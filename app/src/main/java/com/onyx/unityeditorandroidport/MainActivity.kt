@@ -26,6 +26,19 @@ class MainActivity : Activity() {
         button("Importar projeto") { openFilePicker() }
         button("Abrir Unity Hub") { unavailable("A integração do Unity Hub ainda não foi implementada.") }
         button("Iniciar Unity Editor") { unavailable("Wine, Box64 e o Unity Editor ainda não estão integrados.") }
+        title("Box64 JIT")
+        val jitEnabled = getSharedPreferences("runtime", MODE_PRIVATE).getBoolean("box64_jit_enabled", true)
+        val jitToggle = android.widget.Switch(this).apply {
+            text = "Ativar JIT do Box64 (quando disponível)"
+            setTextColor(0xFFFFFFFF.toInt())
+            isChecked = jitEnabled
+            setOnCheckedChangeListener { _, enabled ->
+                getSharedPreferences("runtime", MODE_PRIVATE).edit().putBoolean("box64_jit_enabled", enabled).apply()
+                Toast.makeText(this@MainActivity, if (enabled) "JIT selecionado para o futuro runtime Box64" else "JIT desativado nas preferências", Toast.LENGTH_SHORT).show()
+            }
+        }
+        page.addView(jitToggle)
+        note("A preferência fica salva. O JIT real só funcionará após integrar e validar o Box64; esta tela ainda não executa código JIT.")
         title("Backend gráfico")
         note("D3D11 via DXVK → Vulkan | D3D12 via vkd3d-proton → Vulkan | Vulkan | OpenGL")
         note("As opções são planejadas. A compatibilidade depende do driver, runtime e versão do Unity.")
