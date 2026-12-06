@@ -11,6 +11,7 @@
 1. Android process supervisor and persistent runtime storage.
 2. ARM64 Wine build and Android integration.
 3. Box64 build and compatible Linux userspace.
+4. Box64 JIT dynamic recompiler configuration, executable-memory capability checks, and a safe interpreter/fallback path.
 4. Vulkan capability and driver detection.
 5. DXVK and vkd3d-proton integration.
 6. Unity Hub/Editor installation, licensing, and version discovery.
@@ -21,6 +22,8 @@
 
 ## Compatibility constraints
 - Box64 is not a Windows compatibility layer; Wine and a compatible userspace are also needed.
+- JIT is intended for Box64's x86-64-to-ARM64 dynamic recompilation. Android/device memory protections may prevent or limit executable-memory mappings; runtime capability checks and a non-JIT fallback are required.
+- The JIT switch currently stores a user preference only. It does not enable a working JIT engine until Box64 is integrated.
 - DXVK and vkd3d-proton require a working Vulkan implementation and compatible drivers.
 - D3D11 and D3D12 are translation paths, not native Android Direct3D support.
 - OpenGL ES on Android does not guarantee that a desktop Unity Editor build can use it.
