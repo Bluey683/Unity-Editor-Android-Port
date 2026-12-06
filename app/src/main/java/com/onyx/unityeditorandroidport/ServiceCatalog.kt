@@ -5,6 +5,8 @@ data class RuntimeService(val name: String, val description: String, val initial
 /** Descriptive catalog only: this scaffold does not launch runtime processes. */
 object ServiceCatalog {
     val items = listOf(
+        RuntimeService("Termux", "Terminal Linux ARM64 externo; integração por intents e comandos solicitados pelo usuário", "Integração disponível; requer Termux instalado"),
+        RuntimeService("proot-distro", "Gerencia distribuições Linux dentro do Termux, sem root", "Instalação solicitada pelo usuário"),
         RuntimeService("Wine", "Runtime de compatibilidade Windows; requer build e bibliotecas compatíveis com Android/ARM64", "Pasta não configurada"),
         RuntimeService("Box64", "Traduz binários Linux x86-64 para ARM64; precisa de userspace e bibliotecas compatíveis", "Pasta não configurada"),
         RuntimeService("Box64 JIT", "Preferência salva no app; recompilador real ainda não integrado", "Preferência disponível"),
