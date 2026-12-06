@@ -12,7 +12,11 @@ import android.widget.Toast
 
 class MainActivity : Activity() {
     private lateinit var outputFolder: TextView
+    private lateinit var wineRuntimeFolder: TextView
+    private lateinit var box64RuntimeFolder: TextView
     private val folderRequest = 1001
+    private val wineFolderRequest = 1003
+    private val box64FolderRequest = 1004
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -26,6 +30,24 @@ class MainActivity : Activity() {
         button("Importar projeto") { openFilePicker() }
         button("Abrir Unity Hub") { unavailable("A integração do Unity Hub ainda não foi implementada.") }
         button("Iniciar Unity Editor") { unavailable("Wine, Box64 e o Unity Editor ainda não estão integrados.") }
+        title("Runtimes Wine + Box64")
+        val runtimePrefs = getSharedPreferences("runtime", MODE_PRIVATE)
+        wineRuntimeFolder = TextView(this).apply {
+            text = runtimeFolderLabel(runtimePrefs.getString("wine_runtime_uri", null), "Wine: pasta não selecionada")
+            setTextColor(0xFFFFFFFF.toInt())
+            setPadding(0, 6, 0, 6)
+        }
+        page.addView(wineRuntimeFolder)
+        button("Selecionar pasta do Wine") { selectRuntimeFolder(wineFolderRequest) }
+        box64RuntimeFolder = TextView(this).apply {
+            text = runtimeFolderLabel(runtimePrefs.getString("box64_runtime_uri", null), "Box64: pasta não selecionada")
+            setTextColor(0xFFFFFFFF.toInt())
+            setPadding(0, 6, 0, 6)
+        }
+        page.addView(box64RuntimeFolder)
+        button("Selecionar pasta do Box64") { selectRuntimeFolder(box64FolderRequest) }
+        note("Selecione diretórios que contenham runtimes Android/ARM64 compatíveis. Para executar programas Windows x86-64, Wine e Box64 precisam ser empacotados com bibliotecas e ambiente Linux compatíveis.")
+        note("As pastas e permissões são salvas no Android. A inicialização dos processos Wine/Box64 ainda não está conectada.")
         title("Box64 JIT")
         val jitEnabled = getSharedPreferences("runtime", MODE_PRIVATE).getBoolean("box64_jit_enabled", true)
         val jitToggle = android.widget.Switch(this).apply {
@@ -56,6 +78,14 @@ class MainActivity : Activity() {
         note("Base inicial da interface. Wine, Box64, DXVK, vkd3d-proton, serviços reais do Unity e execução de Builds ainda não estão incluídos.")
         setContentView(ScrollView(this).apply { addView(page) })
     }
+    private fun selectRuntimeFolder(requestCode: Int) {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+        startActivityForResult(intent, requestCode)
+    }
+
+    private fun runtimeFolderLabel(uri: String?, emptyLabel: String): String =
+        if (uri.isNullOrBlank()) emptyLabel else "Pasta configurada: $uri"
+
     private fun openFilePicker() {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = "*/*" }
         startActivityForResult(intent, 1002)
@@ -65,10 +95,21 @@ class MainActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (resultCode != RESULT_OK || data?.data == null) return
-        if (requestCode == folderRequest) {
-            val uri = data.data!!
-            contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-            outputFolder.text = "Destino selecionado: " + uri.toString()
-        } else Toast.makeText(this, "Arquivo selecionado: " + data.data.toString(), Toast.LENGTH_LONG).show()
+        val uri = data.data!!
+        if (requestCode == folderRequest || requestCode == wineFolderRequest || requestCode == box64FolderRequest) {
+            val permissionFlags = data.flags and (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            contentResolver.takePersistableUriPermission(uri, permissionFlags)
+            when (requestCode) {
+                folderRequest -> outputFolder.text = "Destino selecionado: $uri"
+                wineFolderRequest -> {
+                    getSharedPreferences("runtime", MODE_PRIVATE).edit().putString("wine_runtime_uri", uri.toString()).apply()
+                    wineRuntimeFolder.text = runtimeFolderLabel(uri.toString(), "Wine: pasta não selecionada")
+                }
+                box64FolderRequest -> {
+                    getSharedPreferences("runtime", MODE_PRIVATE).edit().putString("box64_runtime_uri", uri.toString()).apply()
+                    box64RuntimeFolder.text = runtimeFolderLabel(uri.toString(), "Box64: pasta não selecionada")
+                }
+            }
+        } else Toast.makeText(this, "Arquivo selecionado: " + uri.toString(), Toast.LENGTH_LONG).show()
     }
 }
