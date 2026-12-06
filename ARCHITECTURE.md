@@ -1,6 +1,9 @@
 # Architecture and implementation status
 
 ## Included
+- Termux app discovery and launch.
+- Explicit Termux RUN_COMMAND integration for user-triggered setup commands.
+- Optional Termux commands to update packages, install proot-distro/git/curl/wget, install Ubuntu, and open an Ubuntu login session.
 - Native Android launcher screen.
 - Project/file selection entry point.
 - Android folder picker for the future Unity Build output.
@@ -10,6 +13,8 @@
 - Descriptive service catalog.
 
 ## Runtime layers still to implement
+- Detect and report Termux API/permission state more precisely; validate the installed Termux distribution and supported RUN_COMMAND service version.
+- Add a managed, documented bridge for passing selected project folders into Termux without assuming Android shared-storage paths are directly executable.
 1. Package or build a Wine distribution and its complete Android-compatible ARM64 userspace.
 2. Package or build Box64 for Android ARM64, including its required libraries and configuration.
 3. Connect the selected runtime folders to a process supervisor and launch Wine/Box64 safely.
@@ -23,6 +28,14 @@
 11. Wine explorer.exe integration and Android Storage Access Framework bridge.
 12. Service health, dependency ordering, logs, graceful shutdown, and child-process cleanup.
 
+## Termux integration constraints
+- Termux is a separate Android application; this project does not bundle or redistribute it.
+- The user must install Termux, launch it once, and enable **Settings → Allow external apps** before RUN_COMMAND requests can work.
+- Setup actions are explicit buttons; the app does not silently install packages or Linux distributions.
+- Ubuntu under proot-distro is a userspace environment, not a virtual machine and not a substitute for Android ARM64 native binaries.
+- proot-distro does not provide root access, a full kernel, or guaranteed support for all Wine/Box64 features. Runtime compatibility and JIT memory behavior must be tested on the device.
+- Wine/Box64 execution is not yet wired to the selected Termux environment; the current buttons prepare Termux only.
+ 
 ## Compatibility constraints
 - The app currently lets the user select and persist Wine and Box64 folders; it does not download, install, validate, or execute either runtime yet.
 - Box64 translates Linux x86-64 binaries to ARM64. It is not itself a Windows compatibility layer; Wine and a compatible Linux userspace are also required.
