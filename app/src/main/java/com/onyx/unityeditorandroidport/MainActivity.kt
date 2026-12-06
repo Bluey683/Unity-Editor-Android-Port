@@ -30,6 +30,19 @@ class MainActivity : Activity() {
         button("Importar projeto") { openFilePicker() }
         button("Abrir Unity Hub") { unavailable("A integração do Unity Hub ainda não foi implementada.") }
         button("Iniciar Unity Editor") { unavailable("Wine, Box64 e o Unity Editor ainda não estão integrados.") }
+        title("Ambiente Termux")
+        note("Use o Termux instalado separadamente como ambiente Linux ARM64. No Termux, habilite Settings → Allow external apps para permitir comandos iniciados por este app.")
+        button("Abrir Termux") { openTermux() }
+        button("Preparar Termux (pkg update + ferramentas)") {
+            runTermuxCommand("pkg update -y && pkg install -y proot-distro git curl wget")
+        }
+        button("Instalar Ubuntu no Termux") {
+            runTermuxCommand("proot-distro install ubuntu")
+        }
+        button("Entrar no Ubuntu (Termux)") {
+            runTermuxCommand("proot-distro login ubuntu")
+        }
+        note("Os comandos só são enviados quando você toca nos botões. A instalação do Termux e da distribuição Linux é feita pelo próprio Termux.")
         title("Runtimes Wine + Box64")
         val runtimePrefs = getSharedPreferences("runtime", MODE_PRIVATE)
         wineRuntimeFolder = TextView(this).apply {
@@ -78,6 +91,38 @@ class MainActivity : Activity() {
         note("Base inicial da interface. Wine, Box64, DXVK, vkd3d-proton, serviços reais do Unity e execução de Builds ainda não estão incluídos.")
         setContentView(ScrollView(this).apply { addView(page) })
     }
+    private fun openTermux() {
+        val launchIntent = packageManager.getLaunchIntentForPackage("com.termux")
+        if (launchIntent == null) {
+            unavailable("Termux não está instalado. Instale o Termux e abra-o uma vez antes de continuar.")
+            return
+        }
+        startActivity(launchIntent)
+    }
+
+    private fun runTermuxCommand(command: String) {
+        val launchIntent = packageManager.getLaunchIntentForPackage("com.termux")
+        if (launchIntent == null) {
+            unavailable("Termux não está instalado. Instale o Termux primeiro.")
+            return
+        }
+        try {
+            val intent = Intent("com.termux.app.RUN_COMMAND").apply {
+                setClassName("com.termux", "com.termux.app.RunCommandService")
+                putExtra("com.termux.RUN_COMMAND_PATH", "/data/data/com.termux/files/usr/bin/bash")
+                putExtra("com.termux.RUN_COMMAND_ARGUMENTS", arrayOf("-lc", command))
+                putExtra("com.termux.RUN_COMMAND_WORKDIR", "/data/data/com.termux/files/home")
+                putExtra("com.termux.RUN_COMMAND_BACKGROUND", false)
+            }
+            startService(intent)
+            Toast.makeText(this, "Comando enviado ao Termux. Confira a sessão no Termux.", Toast.LENGTH_LONG).show()
+        } catch (error: SecurityException) {
+            unavailable("Permissão negada. Abra o Termux e habilite Settings → Allow external apps.")
+        } catch (error: Exception) {
+            unavailable("Não foi possível iniciar o comando no Termux: ${error.message}")
+        }
+    }
+
     private fun selectRuntimeFolder(requestCode: Int) {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
         startActivityForResult(intent, requestCode)
